@@ -14,7 +14,7 @@
     "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
     "reset-demo": "tsx --env-file-if-exists=.env scripts/reset-demo.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts scripts/*.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"
