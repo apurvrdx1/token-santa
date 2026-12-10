@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>tokenSanta · live board</title>
+<title>tokenSanta: donate spare Claude limits to nonprofit open source</title>
+<meta name="description" content="Donors run a CLI that turns their unused Claude limits into tested pull requests for nonprofit repos. Built on Supabase.">
+<meta property="og:title" content="tokenSanta: donate spare Claude limits to nonprofit open source">
+<meta property="og:description" content="Donors run a CLI that turns their unused Claude limits into tested pull requests for nonprofit repos. Built on Supabase.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23facc15'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='16' text-anchor='middle' fill='%23121214'%3EtS%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -141,6 +145,44 @@
   .feed time { font: 400 12px/1.6 var(--font-mono); color: var(--muted); flex: none; }
   .feed .msg { overflow-wrap: anywhere; min-width: 0; }
 
+  /* Hero + story */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px 40px; align-items: end; margin: 8px 0 28px; }
+  .hero h2 { font: 700 46px/1.08 var(--font-head); letter-spacing: -0.02em; margin: 0 0 14px; max-width: 24ch; }
+  .hero h2 em { font-style: normal; color: var(--accent); }
+  .hero p.lede { font-size: 18px; color: var(--muted); margin: 0 0 20px; max-width: 56ch; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+  a.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 8px; font: 600 15px/1.2 var(--font-body); text-decoration: none; }
+  a.btn.primary { background: var(--accent); color: #121214; }
+  a.btn.ghost { border: 1px solid var(--line); color: var(--ink); background: var(--bg-2); }
+  .counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .counter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .counter .n { font: 700 44px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+  .counter .l { font: 500 12px/1.35 var(--font-mono); color: var(--muted); margin-top: 8px; }
+  .counter.c-ok .n { color: var(--ok); } .counter.c-run .n { color: var(--run); }
+  .subline { font: 500 13px/1.4 var(--font-mono); color: var(--muted); margin: 10px 0 0; }
+  .boardhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 12px; }
+  .boardhead h2 { font: 600 20px/1.2 var(--font-head); margin: 0; }
+  .boardhead a { font: 500 13px/1.3 var(--font-mono); }
+  .story { margin-top: 64px; }
+  .story > h2 { font: 700 32px/1.15 var(--font-head); margin: 0 0 8px; letter-spacing: -0.01em; }
+  .story > p.kicker { font: 500 13px/1 var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 10px; }
+  .story > p.intro { color: var(--muted); font-size: 17px; max-width: 70ch; margin: 0 0 22px; }
+  .grid { display: grid; gap: var(--gutter); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+  .box h3 { font: 600 19px/1.25 var(--font-head); margin: 0 0 8px; }
+  .box p { margin: 0; color: var(--muted); font-size: 15px; }
+  .box .step { font: 500 12px/1 var(--font-mono); color: var(--accent); margin-bottom: 12px; }
+  .meter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .meter div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg-2); }
+  .meter b { font: 700 22px/1 var(--font-head); display: block; } .meter span { font: 500 12px/1.4 var(--font-mono); color: var(--muted); }
+  pre.cmd { margin: 0; background: #0c0c0e; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; overflow-x: auto;
+    font: 400 14px/1.7 var(--font-mono); color: var(--ink); }
+  pre.cmd .c { color: var(--muted); }
+  footer.foot { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 1100px) { .hero { grid-template-columns: minmax(0, 1fr); } .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .hero h2 { font-size: 34px; } .g2, .g4, .counters, .meter { grid-template-columns: minmax(0, 1fr); } .counter .n { font-size: 36px; } }
+
   @media (max-width: 1100px) {
     .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -161,27 +203,107 @@
   <header class="top">
     <div>
       <h1 class="wordmark">token<span>Santa</span></h1>
-      <p class="tagline">Spare Claude limits, donated anonymously, turned into tested pull requests for nonprofits.</p>
     </div>
     <div class="live" id="live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-text">connecting</span></div>
   </header>
 
   <div id="notice" hidden></div>
 
-  <ul class="stats" aria-label="Impact">
-    <li class="stat"><div class="n" id="s-prs">0</div><div class="l">pull requests opened</div></li>
-    <li class="stat"><div class="n" id="s-merged">0</div><div class="l">merged by charities</div></li>
-    <li class="stat"><div class="n" id="s-working">0</div><div class="l">being worked on now</div></li>
-    <li class="stat"><div class="n" id="s-waiting">0</div><div class="l">waiting for a donor</div></li>
-    <li class="stat"><div class="n" id="s-charities">0</div><div class="l">charities</div></li>
-  </ul>
+  <section class="hero" aria-label="tokenSanta">
+    <div>
+      <h2>Your unused Claude limits, turned into <em>tested pull requests</em> for nonprofits.</h2>
+      <p class="lede">Charities label the GitHub issues they want help with. Donors run one command; Claude Code does the work in Docker, the charity’s own tests run, and a pull request opens only if they pass.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://github.com/apurvrdx1/token-santa" target="_blank" rel="noopener noreferrer">View on GitHub →</a>
+        <a class="btn ghost" href="#donate">Donate your spare limits</a>
+      </div>
+    </div>
+    <div>
+      <ul class="counters" aria-label="Live impact">
+        <li class="counter c-ok"><div class="n" id="s-prs">0</div><div class="l">pull requests opened</div></li>
+        <li class="counter c-run"><div class="n" id="s-working">0</div><div class="l">being worked on now</div></li>
+        <li class="counter"><div class="n" id="s-waiting">0</div><div class="l">waiting for a donor</div></li>
+      </ul>
+      <p class="subline"><span id="s-merged">0</span> merged by charities · <span id="s-charities">0</span> charities · live from Supabase</p>
+    </div>
+  </section>
 
+  <div class="boardhead"><h2>Live board</h2><a id="repo-link" href="https://github.com/apurvrdx1/blood-bank-directory" target="_blank" rel="noopener noreferrer">apurvrdx1/blood-bank-directory →</a></div>
   <main class="board" id="board" aria-label="Tickets"></main>
 
   <section class="feed" aria-labelledby="feed-h">
     <h2 id="feed-h">Live activity</h2>
     <ol id="feed" aria-live="polite"><li class="empty">Nothing yet. Changes appear here as they happen.</li></ol>
   </section>
+
+  <section class="story" aria-labelledby="h-problem">
+    <p class="kicker">The problem</p>
+    <h2 id="h-problem">Two groups, one mismatch</h2>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="box"><h3>Spare limits go to waste</h3><p>People on Claude Max plans often finish the week with part of their 5-hour and weekly limits unused. It simply resets.</p></div>
+      <div class="box"><h3>Nonprofits can’t afford Claude</h3><p>Open-source tools run by charities, like a blood bank directory, have backlogs of small, well-defined issues that nobody gets to.</p></div>
+    </div>
+  </section>
+
+  <section class="story" aria-labelledby="h-how">
+    <p class="kicker">How it works</p>
+    <h2 id="h-how">From labelled issue to tested pull request</h2>
+    <div class="grid g4" style="margin-top:20px">
+      <div class="box"><div class="step">01</div><h3>A charity labels an issue</h3><p>Only issues labelled <code>token-santa</code> are picked up, with a size, a test command and acceptance criteria.</p></div>
+      <div class="box"><div class="step">02</div><h3>A donor claims what fits</h3><p>The CLI takes the biggest ticket that fits the donor’s spare limit. The tighter of the 5-hour and weekly limits decides.</p></div>
+      <div class="box"><div class="step">03</div><h3>Claude works in Docker</h3><p>Claude Code edits a clean copy with file tools only. The charity’s own tests run in a separate, offline sandbox.</p></div>
+      <div class="box"><div class="step">04</div><h3>Pull request, only if green</h3><p>If the tests pass, a pull request opens and says it was made with Claude Code. If not, the ticket goes back to the front of the queue.</p></div>
+    </div>
+    <div class="meter" aria-label="Ticket size rules">
+      <div><b>20%+</b><span>left: small tickets</span></div>
+      <div><b>40%+</b><span>left: medium too</span></div>
+      <div><b>60%+</b><span>left: large too</span></div>
+    </div>
+  </section>
+
+  <section class="story" aria-labelledby="h-trust">
+    <p class="kicker">Built for trust</p>
+    <h2 id="h-trust">Help, not unsolicited AI pull requests</h2>
+    <div class="grid g3" style="margin-top:20px">
+      <div class="box"><h3>Opt-in only</h3><p>Charities choose every ticket by labelling it. Nothing arrives that they didn’t ask for.</p></div>
+      <div class="box"><h3>Tests first, three strikes</h3><p>Work is only submitted when the repo’s own tests pass. A ticket that fails three times goes back to the charity to rewrite or split.</p></div>
+      <div class="box"><h3>Donor stays safe</h3><p>The donor’s Claude token never shares a container with charity code, and the tests run with networking switched off.</p></div>
+    </div>
+  </section>
+
+  <section class="story" aria-labelledby="h-supa">
+    <p class="kicker">Built on Supabase</p>
+    <h2 id="h-supa">Every moving part is a Supabase feature</h2>
+    <div class="grid g4" style="margin-top:20px">
+      <div class="box"><h3>Queues</h3><p>pgmq queues per ticket size, with retry queues read first.</p></div>
+      <div class="box"><h3>Edge Functions</h3><p>Check submitted results and open the pull request.</p></div>
+      <div class="box"><h3>Anonymous Auth</h3><p>Donors sign in from the CLI with no name or email.</p></div>
+      <div class="box"><h3>Row Level Security</h3><p>Tickets are public; who worked on what is visible only to that donor.</p></div>
+      <div class="box"><h3>Realtime</h3><p>This page updates the moment a donor picks up a ticket.</p></div>
+      <div class="box"><h3>Storage</h3><p>Each run’s changes, diff and logs.</p></div>
+      <div class="box"><h3>Cron</h3><p>Re-queues work from donors who go quiet.</p></div>
+      <div class="box"><h3>Postgres</h3><p>The claim, retry and three-strike rules live in database functions.</p></div>
+    </div>
+  </section>
+
+  <section class="story" id="donate" aria-labelledby="h-donate">
+    <p class="kicker">Get involved</p>
+    <h2 id="h-donate">Donate your spare limits</h2>
+    <p class="intro">You need Docker, Node 22 and a Claude subscription. Each donor runs Claude Code on their own machine with their own account.</p>
+    <pre class="cmd"><span class="c"># 1. get the client</span>
+git clone https://github.com/apurvrdx1/token-santa && cd token-santa/client
+<span class="c"># 2. configure: Supabase URL + anon key, and your token from `claude setup-token`</span>
+cp .env.example .env && npm install && npm run build-images
+<span class="c"># 3. donate what you have left (here: 30% of the 5-hour limit, 90% of the weekly)</span>
+npm run donate -- --five-hour 30 --weekly 90</pre>
+    <p class="intro" style="margin-top:16px">Run a nonprofit repo? Label an issue <code>token-santa</code> with a size, a test command and acceptance criteria.</p>
+  </section>
+
+  <footer class="foot">
+    <span>tokenSanta · built at Builder Day</span>
+    <span><a href="https://github.com/apurvrdx1/token-santa" target="_blank" rel="noopener noreferrer">token-santa</a> · <a href="https://github.com/apurvrdx1/blood-bank-directory" target="_blank" rel="noopener noreferrer">blood-bank-directory</a></span>
+    <span>Remaining limits are simulated until there’s a public usage API.</span>
+  </footer>
 </div>
 
 <script src="config.js"></script>
@@ -271,7 +393,7 @@
   }
 
   function refText(t) {
-    return repoName(t) + (t.issue_number != null ? "#" + t.issue_number : "");
+    return t.issue_number != null ? "Issue #" + t.issue_number : repoName(t);
   }
 
   function reasonFor(t) {
@@ -395,13 +517,13 @@
     }
   }
 
-  function addFeed(text) {
+  function addFeed(text, when) {
     if (!text) return;
     var feed = $("feed");
     if (feedCount === 0) feed.replaceChildren();
     feedCount++;
     var li = el("li");
-    var now = new Date();
+    var now = when ? new Date(when) : new Date();
     var time = el("time", null, now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     time.dateTime = now.toISOString();
     li.appendChild(time);
@@ -448,6 +570,17 @@
     repoRes.data.forEach(storeRepo);
     tickets.clear();
     ticketRes.data.forEach(function (t) { tickets.set(t.id, t); });
+    if (feedCount === 0) {
+      ticketRes.data.slice(0, 6).reverse().forEach(function (t) {
+        addFeed(feedMessage(t.status === "queued" ? null : "seed", t), t.updated_at);
+      });
+    }
+    var first = repoRes.data[0];
+    if (first && first.full_name) {
+      var link = $("repo-link");
+      link.href = "https://github.com/" + first.full_name;
+      link.textContent = first.full_name + " →";
+    }
     renderBoard();
   }
 
