@@ -1,0 +1,27 @@
+{
+  "name": "token-santa-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "tokenSanta donor CLI: claims tickets, runs Claude Code in Docker, submits results.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "donate": "tsx --env-file-if-exists=.env src/cli.ts donate",
+    "status": "tsx --env-file-if-exists=.env src/cli.ts status",
+    "build-images": "docker compose -f ../docker/docker-compose.yml build",
+    "seed-demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+    "reset-demo": "tsx --env-file-if-exists=.env scripts/reset-demo.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

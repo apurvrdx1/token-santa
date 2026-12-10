@@ -1,0 +1,21 @@
+#!/bin/sh
+# ts-clone <url> <branch>: shallow clone into /work/src, write HEAD sha to /out/base_sha.
+set -eu
+
+url="${1:-}"
+branch="${2:-}"
+if [ -z "$url" ] || [ -z "$branch" ]; then
+  echo "usage: ts-clone <url> <branch>" >&2
+  exit 2
+fi
+case "$url" in
+  https://*) ;;
+  *) echo "ts-clone: only https:// clone URLs are allowed" >&2; exit 2 ;;
+esac
+
+src="${TH_SRC:-/work/src}"
+out="${TH_OUT:-/out}"
+
+git -c protocol.file.allow=never clone --depth 1 --branch "$branch" --no-recurse-submodules -- "$url" "$src"
+git -C "$src" -c safe.directory='*' rev-parse HEAD > "$out/base_sha"
+echo "cloned $url@$branch at $(cat "$out/base_sha")"

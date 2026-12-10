@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// ts-collect: turn the working-tree changes in TH_SRC (default /work/src) into
+// TH_OUT/changes.json ({ base_sha, files: [{ path, mode, content_base64 }] })
+// and a readable TH_OUT/patch.diff. Symlinks and non-regular files are skipped.
+'use strict';
+
+const { execFileSync, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const SRC = process.env.TH_SRC || '/work/src';
+const OUT = process.env.TH_OUT || '/out';
+const GIT_BASE = ['-c', 'safe.directory=*', '-c', 'core.quotepath=off', '-C', SRC];
+
+function git(args, opts = {}) {
+  return execFileSync('git', [...GIT_BASE, ...args], { maxBuffer: 256 * 1024 * 1024, ...opts });
+}
+
+function changedPaths() {
+  const raw = git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']).toString('utf8');
+  return raw
+    .split('\0')
+    .filter((entry) => entry.length > 3)
+    .map((entry) => ({ xy: entry.slice(0, 2), path: entry.slice(3) }));
+}
+
+function inHead(p) {
+  return spawnSync('git', [...GIT_BASE, 'cat-file', '-e', `HEAD:${p}`]).status === 0;
+}
+
+function readBaseSha() {
+  const file = path.join(OUT, 'base_sha');
+  if (fs.existsSync(file)) {
+    const sha = fs.readFileSync(file, 'utf8').trim();
+    if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+  }
+  return git(['rev-parse', 'HEAD']).toString('utf8').trim();
+}
+
+function collectFiles(entries) {
+  const files = [];
+  const tracked = [];
+  const added = [];
+  for (const { xy, path: rel } of entries) {
+    const abs = path.join(SRC, rel);
+    let st = null;
+    try {
+      st = fs.lstatSync(abs);
+    } catch {
+      st = null;
+    }
+    if (st === null) {
+      if (inHead(rel)) {
+        files.push({ path: rel, mode: '100644', content_base64: null });
+        tracked.push(rel);
+      }
+      continue;
+    }
+    if (st.isSymbolicLink() || !st.isFile()) {
+      process.stderr.write(`ts-collect: skipping non-regular file ${rel}\n`);
+      continue;
+    }
+    const mode = (st.mode & 0o111) !== 0 ? '100755' : '100644';
+    files.push({ path: rel, mode, content_base64: fs.readFileSync(abs).toString('base64') });
+    if (xy === '??') added.push(rel);
+    else tracked.push(rel);
+  }
+  return { files, tracked, added };
+}
+
+function buildPatch(tracked, added) {
+  const parts = [];
+  if (tracked.length > 0) {
+    parts.push(git(['diff', '--no-color', 'HEAD', '--', ...tracked]).toString('utf8'));
+  }
+  for (const rel of added) {
+    // --no-index exits 1 when the files differ, which is always the case here.
+    const res = spawnSync('git', [...GIT_BASE, 'diff', '--no-color', '--no-index', '--', '/dev/null', rel], {
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    parts.push(res.stdout.toString('utf8'));
+  }
+  return parts.join('');
+}
+
+function main() {
+  const entries = changedPaths();
+  const { files, tracked, added } = collectFiles(entries);
+  const changes = { base_sha: readBaseSha(), files };
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.writeFileSync(path.join(OUT, 'changes.json'), JSON.stringify(changes));
+  fs.writeFileSync(path.join(OUT, 'patch.diff'), buildPatch(tracked, added));
+  process.stdout.write(`ts-collect: ${files.length} file(s) changed\n`);
+  for (const f of files) {
+    process.stdout.write(`  ${f.content_base64 === null ? 'deleted ' : 'written '} ${f.path}\n`);
+  }
+}
+
+try {
+  main();
+} catch (err) {
+  process.stderr.write(`ts-collect: ${err && err.message ? err.message : String(err)}\n`);
+  process.exit(1);
+}

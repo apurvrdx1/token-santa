@@ -1,0 +1,22 @@
+# Builds the two tokenSanta images. Nothing here runs a service: the donor CLI
+# (client/src/pipeline.ts) starts one short-lived `docker run` per phase.
+#
+# | Phase    | Image   | Network | Claude token | Mounts                         | Command                                   | Fail ->          |
+# |----------|---------|---------|--------------|--------------------------------|-------------------------------------------|------------------|
+# | clone    | worker  | on      | no           | src, out                       | ts-clone <clone_url> <branch>             | agent_error      |
+# | prepare  | sandbox | on      | no           | src (ro at /src), test         | cp -a /src/. /work/test && <install>      | baseline_failed  |
+# | baseline | sandbox | none    | no           | test                           | sh -c <test_command>   (kind task only)   | baseline_failed  |
+# | agent    | worker  | on      | yes (by name)| src, out                       | ts-agent                                  | agent_error      |
+# | collect  | worker  | none    | no           | src, out                       | ts-collect          (0 files: no_changes) | agent_error      |
+# | verify   | sandbox | none    | no           | test, changes.json (ro)        | ts-apply /changes.json /work/test && test | tests_failed     |
+#
+# Build: cd client && npm run build-images
+services:
+  worker:
+    image: token-santa/worker:latest
+    build:
+      context: ./worker
+  sandbox:
+    image: token-santa/sandbox:latest
+    build:
+      context: ./sandbox

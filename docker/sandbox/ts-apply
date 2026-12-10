@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// ts-apply <changes.json> <dir>: write/delete the files described in changes.json
+// inside <dir>. Refuses absolute paths, paths that escape <dir> (including via
+// symlinked parent directories) and anything inside a .git directory.
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const MODES = { '100644': 0o644, '100755': 0o755 };
+
+function fail(msg) {
+  process.stderr.write(`ts-apply: ${msg}\n`);
+  process.exit(1);
+}
+
+function validate(changes) {
+  if (!changes || typeof changes !== 'object' || !Array.isArray(changes.files)) {
+    fail('changes.json must be an object with a "files" array');
+  }
+  for (const f of changes.files) {
+    if (!f || typeof f.path !== 'string' || f.path.length === 0) fail('every file needs a non-empty "path"');
+    if (f.content_base64 !== null && typeof f.content_base64 !== 'string') fail(`bad content_base64 for ${f.path}`);
+    if (f.content_base64 !== null && !(f.mode in MODES)) fail(`bad mode for ${f.path}: ${f.mode}`);
+  }
+}
+
+function safeTarget(root, rel) {
+  if (rel.includes('\0')) fail(`refusing path with NUL byte`);
+  if (path.isAbsolute(rel)) fail(`refusing absolute path ${rel}`);
+  const target = path.resolve(root, rel);
+  if (target === root || !target.startsWith(root + path.sep)) fail(`refusing path outside ${root}: ${rel}`);
+  const parts = path.relative(root, target).split(path.sep);
+  if (parts.some((p) => p.toLowerCase() === '.git')) fail(`refusing path inside .git: ${rel}`);
+  return target;
+}
+
+function ensureParentInside(root, target, rel) {
+  const parent = path.dirname(target);
+  fs.mkdirSync(parent, { recursive: true });
+  const real = fs.realpathSync(parent);
+  if (real !== root && !real.startsWith(root + path.sep)) fail(`refusing path through a symlink: ${rel}`);
+}
+
+function apply(changesPath, dir) {
+  const root = fs.realpathSync(path.resolve(dir));
+  const changes = JSON.parse(fs.readFileSync(changesPath, 'utf8'));
+  validate(changes);
+  // Check every path before touching the disk, so a bad entry applies nothing.
+  const targets = changes.files.map((f) => safeTarget(root, f.path));
+  changes.files.forEach((f, i) => {
+    const target = targets[i];
+    if (f.content_base64 === null) {
+      fs.rmSync(target, { force: true });
+      process.stdout.write(`deleted  ${f.path}\n`);
+      return;
+    }
+    ensureParentInside(root, target, f.path);
+    const st = fs.lstatSync(target, { throwIfNoEntry: false });
+    if (st && (st.isSymbolicLink() || !st.isFile())) fs.rmSync(target, { recursive: true, force: true });
+    fs.writeFileSync(target, Buffer.from(f.content_base64, 'base64'));
+    fs.chmodSync(target, MODES[f.mode]);
+    process.stdout.write(`written  ${f.path}\n`);
+  });
+  process.stdout.write(`ts-apply: ${changes.files.length} file(s) applied\n`);
+}
+
+const [changesPath, dir] = process.argv.slice(2);
+if (!changesPath || !dir) fail('usage: ts-apply <changes.json> <dir>');
+try {
+  apply(changesPath, dir);
+} catch (err) {
+  fail(err && err.message ? err.message : String(err));
+}
