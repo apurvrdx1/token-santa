@@ -21,7 +21,7 @@ const ticket = {
 
 test('parseTickets accepts a valid list and fills install_command', () => {
   const { install_command: _, ...noInstall } = ticket;
-  const [t] = parseTickets({ tickets: [noInstall] });
+  const t = parseTickets({ tickets: [noInstall] })[0]!;
   assert.equal(t.install_command, '');
   assert.equal(t.size, 'small');
 });

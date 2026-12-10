@@ -37,14 +37,14 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): DemoEnv {
   if (missing.length) throw new Error(`Missing in client/.env: ${missing.join(', ')}`);
 
   const demoRepo = env.DEMO_REPO!.trim();
-  const match = /^([\w.-]+)\/([\w.-]+)$/.exec(demoRepo);
-  if (!match) throw new Error(`DEMO_REPO must look like owner/name, got "${demoRepo}"`);
+  const owner = /^([\w.-]+)\/[\w.-]+$/.exec(demoRepo)?.[1];
+  if (!owner) throw new Error(`DEMO_REPO must look like owner/name, got "${demoRepo}"`);
 
   return {
     supabaseUrl: env.SUPABASE_URL!.trim().replace(/\/+$/, ''),
     serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
     demoRepo,
-    owner: match[1],
+    owner,
   };
 }
 
