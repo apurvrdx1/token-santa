@@ -142,7 +142,7 @@ export async function donate(opts: DonateOptions): Promise<void> {
     void Promise.resolve(client.rpc('abandon_attempt', { attempt_id: attempt.attempt_id }))
       .then(({ error }) => {
         if (error) bad(`could not release ticket #${attempt.ticket_id}: ${error.message}`);
-        else ok(`ticket #${attempt.ticket_id} released back to the queue`);
+        else ok(`ticket #${attempt.ticket_id} back on the queue, at the front (counts as one failed attempt)`);
       })
       .catch((err: unknown) => bad(`could not release ticket #${attempt.ticket_id}: ${String(err)}`))
       .finally(() => process.exit(130));
