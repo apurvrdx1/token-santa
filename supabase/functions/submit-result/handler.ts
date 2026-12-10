@@ -121,6 +121,17 @@ function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/**
+ * HTTP status for an error raised by finish_attempt. Its own refusals (the attempt expired or
+ * was abandoned after our checks, say) are the caller's problem, not ours.
+ */
+export function finishErrorStatus(message: string): number {
+  if (/is already finished/.test(message)) return 409;
+  if (/unknown attempt/.test(message)) return 404;
+  if (/must be a finished outcome/.test(message)) return 400;
+  return 500;
+}
+
 export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
@@ -151,8 +162,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       });
       return json({ ok: true, ...result, ...(args.pr_url ? { pr_url: args.pr_url } : {}) });
     } catch (e) {
-      console.error("finish_attempt failed", attempt.id, e);
-      return json({ error: `Could not record the result: ${errorMessage(e)}` }, 500);
+      const message = errorMessage(e);
+      const status = finishErrorStatus(message);
+      if (status === 500) console.error("finish_attempt failed", attempt.id, e);
+      return json({ error: `Could not record the result: ${message}` }, status);
     }
   };
 

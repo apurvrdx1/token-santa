@@ -204,6 +204,21 @@ Deno.test("500 when finish_attempt fails", async () => {
   assertEquals(res.status, 500);
 });
 
+Deno.test("finish_attempt's own refusals become 4xx (race with expiry/abandon)", async () => {
+  for (
+    const [message, status] of [
+      [`attempt ${ATTEMPT} is already finished (timed_out)`, 409],
+      [`unknown attempt ${ATTEMPT}`, 404],
+      ["outcome must be a finished outcome, not running", 400],
+    ] as const
+  ) {
+    const h = harness();
+    h.deps.finishAttempt = () => Promise.reject(new Error(message));
+    const res = await handle(post({ attempt_id: ATTEMPT, outcome: "tests_failed" }), h.deps);
+    assertEquals(res.status, status, message);
+  }
+});
+
 Deno.test("branchName follows plan 4.9", () => {
   assertEquals(branchName(42, 0), "token-santa/ticket-42-try-1");
 });
